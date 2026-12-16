@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Credit Card Fraud Detection Console</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --bg: #151414;
+      --surface: #1e1b1b;
+      --surface-2: #252222;
+      --border: rgba(232, 228, 224, .12);
+      --text: #ece8e3;
+      --muted: #b0a69e;
+      --gold: #dfba74;
+      --ok: #52c484;
+      --warn: #e5a93c;
+      --bad: #e36868;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1rem 3.5rem; }
+
+    /* Header */
+    .hdr {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+    }
+    .eyebrow {
+      margin: 0 0 .3rem; font-size: .75rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--gold); font-family: ui-monospace, monospace;
+    }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.02em; line-height: 1.15; }
+    .lead { margin: .45rem 0 0; max-width: 68ch; color: var(--muted); font-size: .95rem; }
+    .api-link {
+      display: inline-flex; align-items: center; gap: .4rem; min-height: 40px;
+      padding: .45rem .95rem; border-radius: 999px; text-decoration: none;
+      border: 1px solid rgba(223, 186, 116, .45); color: var(--gold);
+      font: 600 .8rem/1 ui-monospace, monospace; white-space: nowrap;
+    }
+    .api-link:hover { background: rgba(223, 186, 116, .12); }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: .75rem; margin-bottom: 1.25rem;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: .9rem 1rem; min-width: 0;
+    }
+    .kpi span {
+      display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); font-family: ui-monospace, monospace;
+    }
+    .kpi strong {
+      display: block; margin-top: .25rem; font-size: clamp(.94rem, 1.5vw, 1.08rem);
+      color: var(--text); overflow-wrap: anywhere;
+    }
+    .kpi.hi strong { color: var(--gold); }
+    .kpi small { display: block; margin-top: .18rem; font-size: .78rem; color: var(--muted); }
+
+    /* Main Split Console */
+    .grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.25rem;
+    }
+    @media (min-width: 820px) {
+      .grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.15rem; min-width: 0;
+    }
+    .card h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+    .card__sub { margin: 0 0 .9rem; font-size: .85rem; color: var(--muted); }
+
+    /* Presets */
+    .scenarios { display: grid; grid-template-columns: 1fr; gap: .5rem; margin-bottom: 1rem; }
+    @media (min-width: 520px) { .scenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .sc-btn {
+      text-align: left; padding: .65rem .75rem; border-radius: 8px; cursor: pointer;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      transition: border-color .16s ease, background .16s ease;
+    }
+    .sc-btn strong { display: block; font-size: .82rem; }
+    .sc-btn span { display: block; margin-top: .18rem; font-size: .74rem; color: var(--muted); }
+    .sc-btn:hover, .sc-btn.on {
+      border-color: var(--gold); background: rgba(223, 186, 116, .11);
+    }
+    .sc-btn.on strong { color: var(--gold); }
+
+    /* Inputs */
+    .inputs { display: grid; grid-template-columns: 1fr; gap: .75rem; }
+    @media (min-width: 480px) { .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .field { display: flex; flex-direction: column; gap: .28rem; font-size: .82rem; color: var(--muted); }
+    .field__top { display: flex; justify-content: space-between; gap: .5rem; color: var(--text); font-weight: 500; }
+    .field__top b { color: var(--gold); font-family: ui-monospace, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+    select {
+      width: 100%; padding: .48rem .6rem; border-radius: 6px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border); font-size: .84rem;
+    }
+
+    /* Verdict Display */
+    .verdict {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+      padding: .9rem 1rem; border-radius: 10px; border: 1px solid var(--border); margin-bottom: .9rem;
+    }
+    .verdict.APPROVE { background: rgba(82, 196, 132, .11); border-color: rgba(82, 196, 132, .45); }
+    .verdict.REVIEW  { background: rgba(229, 169, 60, .12); border-color: rgba(229, 169, 60, .48); }
+    .verdict.BLOCK   { background: rgba(227, 104, 104, .13); border-color: rgba(227, 104, 104, .5); }
+    .verdict__tag { font: 700 1rem/1.1 system-ui, sans-serif; }
+    .verdict.APPROVE .verdict__tag { color: var(--ok); }
+    .verdict.REVIEW .verdict__tag  { color: var(--warn); }
+    .verdict.BLOCK .verdict__tag   { color: var(--bad); }
+    .verdict__desc { margin: .25rem 0 0; font-size: .83rem; color: var(--text); }
+    .verdict__pct { font: 700 1.35rem/1 ui-monospace, monospace; }
+
+    .meter {
+      height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .08);
+      overflow: hidden; margin-bottom: 1rem;
+    }
+    .meter i { display: block; height: 100%; background: var(--gold); transition: width .22s ease, background .22s ease; }
+
+    .drivers { display: grid; gap: .45rem; margin: .5rem 0 1rem; padding: 0; list-style: none; }
+    .drivers li {
+      padding: .55rem .75rem; border-radius: 7px; font-size: .84rem;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+
+    details {
+      border-top: 1px solid var(--border); padding-top: .7rem; margin-top: .5rem;
+    }
+    summary {
+      cursor: pointer; font: 600 .78rem/1.3 ui-monospace, monospace; color: var(--muted);
+    }
+    pre {
+      margin: .6rem 0 0; padding: .75rem; border-radius: 8px;
+      background: #0d0c0c; border: 1px solid var(--border);
+      font-size: .76rem; overflow-x: auto; max-width: 100%;
+    }
+
+    /* Batch & Comparison Charts */
+    .bars { display: grid; gap: .7rem; margin-top: .6rem; }
+    .bar-row { display: grid; gap: .25rem; }
+    .bar-row__top { display: flex; justify-content: space-between; font-size: .82rem; gap: .5rem; }
+    .bar-row__top b { color: var(--gold); font-family: ui-monospace, monospace; }
+    .track { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+    .track i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
+    .track i.dim { background: rgba(232, 228, 224, .34); }
+
+    .batch-head {
+      display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap;
+    }
+    .run-btn {
+      min-height: 40px; padding: .5rem 1rem; border-radius: 999px; cursor: pointer;
+      background: var(--gold); color: #151414; border: 0; font: 700 .82rem/1 system-ui, sans-serif;
+    }
+    .tbl-wrap { overflow-x: auto; margin-top: .85rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 520px; }
+    th, td { padding: .6rem .65rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font: 600 .74rem/1.2 ui-monospace, monospace; text-transform: uppercase; color: var(--muted); }
+    .pill {
+      display: inline-block; padding: .2rem .55rem; border-radius: 999px;
+      font: 700 .72rem/1 ui-monospace, monospace;
+    }
+    .pill.APPROVE { background: rgba(82, 196, 132, .16); color: var(--ok); }
+    .pill.REVIEW  { background: rgba(229, 169, 60, .18); color: var(--warn); }
+    .pill.BLOCK   { background: rgba(227, 104, 104, .18); color: var(--bad); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hdr">
+      <div>
+        <p class="eyebrow">Real-Time Risk Scoring · Scikit-learn &amp; FastAPI</p>
+        <h1>Credit Card Fraud Detection Console</h1>
+        <p class="lead">
+          Trained on 15,000 Kaggle/Sparkov benchmark transactions using 6 plain transaction inputs: Amount, Category, Hour, Distance, City Population, and Gender.
+        </p>
+      </div>
+      <a class="api-link" href="/docs" target="_blank" rel="noopener">API Swagger Docs ↗</a>
+    </header>
+
+    <section class="kpis" id="kpis" aria-label="Measured model summary"></section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>1. Pick a Dataset Sample or Adjust Factors</h2>
+        <p class="card__sub">Start with a sample from the dataset below or move any slider to see how fraud risk changes live.</p>
+
+        <div class="scenarios" id="presets">
+          <button type="button" class="sc-btn on" data-preset="normal">
+            <strong>Afternoon Entertainment</strong>
+            <span>$39.20 · 14:00 · 22 km</span>
+          </button>
+          <button type="button" class="sc-btn" data-preset="review">
+            <strong>Late-Night Dining</strong>
+            <span>$110.89 · 23:00 · 91 km</span>
+          </button>
+          <button type="button" class="sc-btn" data-preset="attack">
+            <strong>Late-Night Shopping</strong>
+            <span>$746.76 · 02:00 · 96 km</span>
+          </button>
+        </div>
+
+        <div class="inputs">
+          <label class="field">
+            <span class="field__top"><span>Amount ($)</span><b id="v_amount">$39.20</b></span>
+            <input id="amount" type="range" min="1" max="1500" step="0.01" value="39.20" />
+          </label>
+          <label class="field">
+            <span class="field__top"><span>Hour of Day (0–23)</span><b id="v_hour">14:00</b></span>
+            <input id="hour" type="range" min="0" max="23" step="1" value="14" />
+          </label>
+          <label class="field">
+            <span class="field__top"><span>Distance from Home</span><b id="v_distance_km">21.7 km</b></span>
+            <input id="distance_km" type="range" min="0" max="150" step="0.01" value="21.68" />
+          </label>
+          <label class="field">
+            <span class="field__top"><span>City Population</span><b id="v_city_pop">5,161</b></span>
+            <input id="city_pop" type="range" min="100" max="1500000" step="1" value="5161" />
+          </label>
+          <label class="field">
+            <span class="field__top"><span>Merchant Category</span></span>
+            <select id="category"></select>
+          </label>
+          <label class="field">
+            <span class="field__top"><span>Cardholder Gender</span></span>
+            <select id="gender">
+              <option value="F">Female (F)</option>
+              <option value="M">Male (M)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Live Decision &amp; Key Risk Signals</h2>
+        <p class="card__sub" id="scoreSub">Scores the 6 transaction inputs via POST /predict.</p>
+
+        <div class="verdict APPROVE" id="verdictBox">
+          <div>
+            <div class="verdict__tag" id="verdictTag">APPROVE</div>
+            <p class="verdict__desc" id="verdictDesc">Low risk — typical spending pattern.</p>
+          </div>
+          <div class="verdict__pct" id="riskPct">0.0%</div>
+        </div>
+
+        <div class="meter"><i id="riskBar" style="width: 2%"></i></div>
+
+        <strong style="font-size: .82rem; color: var(--gold);">Observed risk context (threshold signals):</strong>
+        <ul class="drivers" id="drivers"></ul>
+
+        <details>
+          <summary>Developer Inspection: View Raw API JSON Response</summary>
+          <pre id="rawJson"></pre>
+        </details>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2 id="cmTitle">Unseen Test Evaluation (3,000 Rows)</h2>
+        <p class="card__sub" id="cmDesc">Measured performance after leak-free 60/20/20 Train/Validation/Test split.</p>
+        <div class="bars" id="cmChart"></div>
+      </div>
+
+      <div class="card">
+        <h2>Model Comparison (PR-AUC &amp; ROC-AUC)</h2>
+        <p class="card__sub" id="modelDesc">Compared across 3 classifiers on 3,000 unseen test transactions.</p>
+        <div class="bars" id="modelChart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="batch-head">
+        <div>
+          <h2>Live Batch Queue Demo (5 Sample Transactions)</h2>
+          <p class="card__sub" style="margin-bottom:0;">Tests <code>POST /batch-score</code> with 5 dataset transactions and sorts highest risk alerts first.</p>
+        </div>
+        <button type="button" class="run-btn" id="batchBtn">Refresh Batch Queue</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sample Transaction</th>
+              <th>Amount</th>
+              <th>Fraud Risk</th>
+              <th>Decision</th>
+              <th>Top Signal</th>
+            </tr>
+          </thead>
+          <tbody id="batchRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DECISIONS = {
+      APPROVE: 'APPROVED — Safe transaction pattern; allow payment.',
+      REVIEW:  'HOLD FOR OTP — Moderate fraud risk; verify via 2FA/OTP.',
+      BLOCK:   'BLOCKED — High fraud confidence; halt transaction.'
+    };
+    let samples = {};
+
+    function syncLabels() {
+      const amt = Number(document.getElementById('amount').value) || 0;
+      const hr = Number(document.getElementById('hour').value) || 0;
+      const dist = Number(document.getElementById('distance_km').value) || 0;
+      const pop = Number(document.getElementById('city_pop').value) || 0;
+      document.getElementById('v_amount').textContent = '$' + amt.toFixed(2);
+      document.getElementById('v_hour').textContent = String(hr).padStart(2, '0') + ':00';
+      document.getElementById('v_distance_km').textContent = dist.toFixed(1).replace(/\.0$/, '') + ' km';
+      document.getElementById('v_city_pop').textContent = pop.toLocaleString();
+    }
+
+    function syncPresetButtons() {
+      document.querySelectorAll('#presets .sc-btn').forEach(btn => {
+        const p = samples[btn.dataset.preset];
+        if (!p) return;
+        btn.querySelector('strong').textContent = p.label || btn.dataset.preset;
+        btn.querySelector('span').textContent =
+          '$' + Number(p.amount).toFixed(2) + ' · ' + String(p.hour).padStart(2, '0') + ':00 · ' + Math.round(p.distance_km) + ' km';
+      });
+    }
+
+    function loadPreset(key) {
+      const p = samples[key];
+      if (!p) return;
+      document.querySelectorAll('#presets .sc-btn').forEach(b => b.classList.toggle('on', b.dataset.preset === key));
+      document.getElementById('amount').value = Math.min(1500, p.amount);
+      document.getElementById('hour').value = p.hour;
+      document.getElementById('distance_km').value = Math.min(150, p.distance_km);
+      document.getElementById('city_pop').value = Math.min(1500000, p.city_pop);
+      document.getElementById('category').value = p.category;
+      document.getElementById('gender').value = p.gender;
+      syncLabels();
+      scoreOne(p);
+    }
+
+    async function scoreOne(presetPayload) {
+      const body = presetPayload ? {
+        amount: presetPayload.amount,
+        category: presetPayload.category,
+        hour: presetPayload.hour,
+        distance_km: presetPayload.distance_km,
+        city_pop: presetPayload.city_pop,
+        gender: presetPayload.gender
+      } : {
+        amount: Number(document.getElementById('amount').value),
+        category: document.getElementById('category').value || 'shopping_pos',
+        hour: Number(document.getElementById('hour').value),
+        distance_km: Number(document.getElementById('distance_km').value),
+        city_pop: Number(document.getElementById('city_pop').value),
+        gender: document.getElementById('gender').value || 'F'
+      };
+      const res = await fetch('/predict', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const d = await res.json();
+      document.getElementById('verdictBox').className = 'verdict ' + d.decision;
+      document.getElementById('verdictTag').textContent = DECISIONS[d.decision].split(' — ')[0];
+      document.getElementById('verdictDesc').textContent = DECISIONS[d.decision].split(' — ')[1];
+      document.getElementById('riskPct').textContent = d.risk_pct + '%';
+      const bar = document.getElementById('riskBar');
+      bar.style.width = Math.max(2, d.risk_pct) + '%';
+      bar.style.background = d.decision === 'BLOCK' ? 'var(--bad)' : d.decision === 'REVIEW' ? 'var(--warn)' : 'var(--ok)';
+      document.getElementById('drivers').replaceChildren(...d.signals.map(txt => {
+        const li = document.createElement('li');
+        li.textContent = txt;
+        return li;
+      }));
+      document.getElementById('rawJson').textContent = JSON.stringify(d, null, 2);
+    }
+
+    function makeBar(label, valueText, pct, muted) {
+      const row = document.createElement('div'); row.className = 'bar-row';
+      const top = document.createElement('div'); top.className = 'bar-row__top';
+      const l = document.createElement('span'); l.textContent = label;
+      const r = document.createElement('b'); r.textContent = valueText;
+      top.append(l, r);
+      const tr = document.createElement('div'); tr.className = 'track';
+      const fill = document.createElement('i');
+      if (muted) fill.className = 'dim';
+      fill.style.width = Math.max(4, pct) + '%';
+      tr.appendChild(fill);
+      row.append(top, tr);
+      return row;
+    }
+
+    async function loadSummary() {
+      const m = await (await fetch('/metrics')).json();
+      const catSel = document.getElementById('category');
+      catSel.replaceChildren(...(m.categories || []).map(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c.replaceAll('_', ' ');
+        return opt;
+      }));
+
+      const win = m.results.find(r => r.model === m.selected_model) || m.results[0];
+      const cm = win.confusion_matrix;
+      const rate = ((m.fraud_cases * 100) / m.rows_total).toFixed(2);
+      document.getElementById('kpis').replaceChildren(...[
+        ['Dataset Sample', m.rows_total.toLocaleString() + ' Tx', m.fraud_cases.toLocaleString() + ' frauds (' + rate + '%)', false],
+        ['Best Model (Val PR-AUC)', m.selected_model, 'PR-AUC ' + win.pr_auc + ' · ROC-AUC ' + win.roc_auc, true],
+        ['Precision / Recall', (win.precision * 100).toFixed(1) + '% / ' + (win.recall * 100).toFixed(1) + '%', 'Test F1: ' + win.f1 + ' (Cutoff ' + m.selected_threshold + ')', false],
+        ['Frauds Caught (Test)', cm.tp + ' / ' + (cm.tp + cm.fn), cm.fp + ' false alerts across ' + m.test_rows.toLocaleString() + ' rows', true]
+      ].map(([lbl, val, sub, hi]) => {
+        const box = document.createElement('div'); box.className = 'kpi' + (hi ? ' hi' : '');
+        const sp = document.createElement('span'); sp.textContent = lbl;
+        const st = document.createElement('strong'); st.textContent = val;
+        const sm = document.createElement('small'); sm.textContent = sub;
+        box.append(sp, st, sm);
+        return box;
+      }));
+
+      document.getElementById('scoreSub').textContent = 'Scores inputs against the trained ' + m.selected_model + ' pipeline.';
+      document.getElementById('cmTitle').textContent = m.selected_model + ': Unseen Test Breakdown (' + m.test_rows.toLocaleString() + ' Rows)';
+      document.getElementById('cmDesc').textContent =
+        'Train: ' + m.train_rows.toLocaleString() + ' · Validation: ' + m.val_rows.toLocaleString() +
+        ' · Test: ' + m.test_rows.toLocaleString() + ' rows (60/20/20 leak-free split).';
+      document.getElementById('cmChart').replaceChildren(
+        makeBar('Frauds Caught (True Positives)', cm.tp + ' / ' + (cm.tp + cm.fn), Math.round(cm.tp * 100 / (cm.tp + cm.fn)), false),
+        makeBar('Genuine Transactions Cleared (TN)', cm.tn + ' / ' + (cm.tn + cm.fp), Math.round(cm.tn * 100 / (cm.tn + cm.fp)), false),
+        makeBar('False Alerts (FP) & Missed Frauds (FN)', cm.fp + ' FP · ' + cm.fn + ' FN', Math.max(4, Math.round((cm.fp + cm.fn) * 100 / m.test_rows)), true)
+      );
+
+      document.getElementById('modelChart').replaceChildren(...m.results.map(row =>
+        makeBar(row.model + ' (ROC ' + row.roc_auc + ' · F1 ' + row.f1 + ')', 'PR-AUC ' + row.pr_auc, Math.round(row.pr_auc * 100), row.model !== m.selected_model)
+      ));
+    }
+
+    async function runBatch(showStatus = false) {
+      const btn = document.getElementById('batchBtn');
+      if (!samples.batch) return;
+      if (showStatus) { btn.disabled = true; btn.textContent = 'Refreshing…'; }
+      try {
+        const res = await fetch('/batch-score', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transactions: samples.batch })
+        });
+        const out = await res.json();
+        document.getElementById('batchRows').replaceChildren(...out.results.map(item => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.textContent = item.label || item.category;
+          const td2 = document.createElement('td'); td2.textContent = '$' + Number(item.amount || 0).toFixed(2);
+          const td3 = document.createElement('td'); td3.textContent = item.risk_pct + '%';
+          const td4 = document.createElement('td');
+          const pill = document.createElement('span'); pill.className = 'pill ' + item.decision; pill.textContent = item.decision;
+          td4.appendChild(pill);
+          const td5 = document.createElement('td'); td5.textContent = (item.signals && item.signals[0]) || '';
+          tr.append(td1, td2, td3, td4, td5);
+          return tr;
+        }));
+        if (showStatus) {
+          btn.textContent = 'Refreshed · ' + out.count + ' Scored';
+          setTimeout(() => { btn.textContent = 'Refresh Batch Queue'; }, 1800);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll('#presets .sc-btn').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+    ['amount', 'hour', 'distance_km', 'city_pop', 'category', 'gender'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { syncLabels(); scoreOne(); });
+      document.getElementById(id).addEventListener('change', () => { syncLabels(); scoreOne(); });
+    });
+    document.getElementById('batchBtn').addEventListener('click', () => runBatch(true));
+
+    Promise.all([loadSummary(), fetch('/samples').then(r => r.json()).then(d => { samples = d; })])
+      .then(() => { syncPresetButtons(); loadPreset('normal'); runBatch(); });
+  </script>
+</body>
+</html>
