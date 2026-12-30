@@ -169,7 +169,7 @@ fraud-detection-mlops/
 ├── src/
 │   ├── train.py                # 60/20/20 split, Pipelines, Val threshold tuning & export
 │   └── predict.py              # Single/batch risk scoring, tiering & context signals
-├── web/index.html              # Responsive Gold-on-Charcoal Fraud Console UI
+├── web/index.html              # Responsive Light Fintech Fraud Console UI
 ├── notebooks/fraud_eda.ipynb   # Category/hour EDA plots, PR curves & confusion matrix
 ├── data/fraud_transactions.csv # 15,000 Sparkov benchmark transactions (532 KB)
 ├── artifacts/
