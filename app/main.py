@@ -3,8 +3,9 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import FastAPI, Response
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -68,6 +69,11 @@ app = FastAPI(
     description="Real-time fraud classification API trained on a 15K Kaggle/Sparkov benchmark sample.",
     version="1.0.0",
 )
+
+
+@app.exception_handler(RequestValidationError)
+def clean_validation_error(_req: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": str(exc.errors())})
 
 
 class TransactionInput(BaseModel):

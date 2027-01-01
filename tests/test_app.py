@@ -81,3 +81,20 @@ def test_describe_signals_matches_empirical_categories():
     risky = {"amount": 400.0, "category": "shopping_pos", "hour": 2, "distance_km": 80.0, "city_pop": 25000, "gender": "F"}
     signals = describe_signals(risky)
     assert any("High-fraud merchant category (shopping pos)" in s for s in signals)
+
+    small_town = {"amount": 250.0, "category": "travel", "hour": 14, "distance_km": 10.0, "city_pop": 1500, "gender": "M"}
+    assert any("small city" in s.lower() for s in describe_signals(small_town))
+
+
+def test_unlabeled_predict_keeps_amount_and_enforces_limits():
+    samples = client.get("/samples").json()
+    unlabeled = {k: v for k, v in samples["normal"].items() if k != "label"}
+    res = client.post("/predict", json=unlabeled)
+    assert res.status_code == 200
+    assert res.json()["amount"] == round(float(unlabeled["amount"]), 2)
+
+    over_limit = [unlabeled] * 51
+    assert client.post("/batch-score", json={"transactions": over_limit}).status_code == 422
+
+    res_nan = client.post("/predict", content='{"amount": NaN, "category": "travel", "hour": 14, "distance_km": 5, "city_pop": 1000, "gender": "F"}', headers={"Content-Type": "application/json"})
+    assert res_nan.status_code == 422

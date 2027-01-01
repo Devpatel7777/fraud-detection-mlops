@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white" alt="Python 3.11" />
   <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Scikit--learn-1.6.1-F7931E?style=flat&logo=scikitlearn&logoColor=white" alt="Scikit-learn" />
-  <img src="https://img.shields.io/badge/Tests-5%20Passing-2EA44F?style=flat" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-6%20Passing-2EA44F?style=flat" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker" />
 </p>
 
@@ -81,12 +81,12 @@ flowchart LR
 
 | Feature | Type | Allowed Range / Values | What Data Analysis Showed |
 | :--- | :---: | :--- | :--- |
-| `amount` | `float` | `0 – 1,000,000` USD | Strongest model driver (`0.8601` Test PR-AUC permutation importance). Fraud rises sharply on high-value purchases. |
-| `category` | `string` | `14` merchant categories | Second strongest driver (`0.4002` importance). Highest fraud rates occur in `misc_net` (`17.1%`), `shopping_net` (`16.1%`), `grocery_pos` (`15.1%`), and `shopping_pos` (`8.4%`), vs `health_fitness` (`1.4%`). |
-| `hour` | `int` | `0 – 23` | Late-night window (`22:00 – 03:00`) shows major fraud spikes compared to daytime shopping. |
+| `amount` | `float` | `0 – 1,000,000` USD | Strongest model driver (`0.8565` Test PR-AUC permutation importance). Fraud rises sharply on high-value purchases. |
+| `category` | `string` | `14` merchant categories | Second strongest driver (`0.4167` importance). Highest fraud rates occur in `misc_net` (`17.1%`), `shopping_net` (`16.1%`), `grocery_pos` (`15.1%`), and `shopping_pos` (`8.4%`), vs `health_fitness` (`1.4%`). |
+| `hour` | `int` | `0 – 23` | Late-night window (`22:00 – 03:00`) shows major fraud spikes compared to daytime shopping (`0.0836` importance). |
 | `distance_km` | `float` | `0 – 20,000` km | Haversine distance between cardholder home and merchant location. |
-| `city_pop` | `int` | `0 – 50,000,000` | Urban vs small-town spend baseline (`0.0068` low permutation weight; unseen-city `GroupShuffleSplit` still scores `0.9699 PR-AUC`, proving no city-ID memorization). |
-| `gender` | `string` | `M` / `F` | Cardholder demographic baseline with minimal weight (`0.0006` importance). |
+| `city_pop` | `int` | `0 – 50,000,000` | Urban vs small-town spend baseline (`0.0009` low permutation weight; unseen-city `GroupShuffleSplit` still scores `0.9699 PR-AUC`, proving no city-ID memorization). |
+| `gender` | `string` | `M` / `F` | Cardholder demographic baseline with minimal weight (`0.0011` importance). |
 
 ---
 
@@ -96,9 +96,9 @@ To prevent any validation or test leakage, the `15,000` rows are split strictly 
 
 | Model | Val PR-AUC | 5-Fold CV PR-AUC | Test ROC-AUC | Test PR-AUC | Cutoff | Precision | Recall | Test F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **HistGradientBoosting** *(Selected)* | **0.9569** | **0.9560 ± 0.010** | 0.9930 | 0.9581 | `0.51` | 0.9086 | **0.8950** | 0.9018 |
-| RandomForest | 0.9534 | 0.9488 ± 0.009 | **0.9951** | **0.9620** | `0.50` | **0.9462** | 0.8800 | **0.9119** |
-| LogisticRegression | 0.6281 | 0.6248 ± 0.057 | 0.9238 | 0.6047 | `0.71` | 0.7304 | 0.7450 | 0.7376 |
+| **HistGradientBoosting** *(Selected)* | **0.9569** | **0.9560 ± 0.0099** | 0.9930 | 0.9581 | `0.51` | 0.9086 | **0.8950** | 0.9018 |
+| RandomForest | 0.9534 | 0.9488 ± 0.0085 | **0.9951** | **0.9620** | `0.50` | **0.9462** | 0.8800 | **0.9119** |
+| LogisticRegression | 0.6281 | 0.6248 ± 0.0565 | 0.9238 | 0.6047 | `0.71` | 0.7304 | 0.7450 | 0.7376 |
 
 ### Key Engineering Decisions Explained Simply
 

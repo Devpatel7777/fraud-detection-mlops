@@ -62,6 +62,7 @@ def predict_transaction(tx_data, bundle):
         "is_fraud": prob >= threshold,
         "prediction": "Fraud" if prob >= threshold else "Normal",
         "decision": decision,
+        "amount": round(float(tx_data["amount"]), 2),
         "fraud_probability": round(prob, 4),
         "risk_pct": round(prob * 100, 1),
         "threshold": threshold,
@@ -72,7 +73,6 @@ def predict_transaction(tx_data, bundle):
     }
     if tx_data.get("label"):
         out["label"] = tx_data["label"]
-        out["amount"] = round(float(tx_data["amount"]), 2)
     return out
 
 

@@ -360,7 +360,7 @@
           <div class="inputs">
             <label class="field">
               <span class="field__top"><span>Amount ($)</span><b id="v_amount">$39.20</b></span>
-              <input id="amount" type="range" min="1" max="1500" step="0.01" value="39.20" />
+              <input id="amount" type="range" min="1" max="5000" step="0.01" value="39.20" />
             </label>
             <label class="field">
               <span class="field__top"><span>Hour of Day (0–23)</span><b id="v_hour">14:00</b></span>
@@ -368,11 +368,11 @@
             </label>
             <label class="field">
               <span class="field__top"><span>Distance from Home</span><b id="v_distance_km">21.7 km</b></span>
-              <input id="distance_km" type="range" min="0" max="150" step="0.01" value="21.68" />
+              <input id="distance_km" type="range" min="0" max="500" step="0.01" value="21.68" />
             </label>
             <label class="field">
               <span class="field__top"><span>City Population</span><b id="v_city_pop">5,161</b></span>
-              <input id="city_pop" type="range" min="100" max="1500000" step="1" value="5161" />
+              <input id="city_pop" type="range" min="100" max="5000000" step="1" value="5161" />
             </label>
             <label class="field">
               <span class="field__top"><span>Merchant Category</span></span>
@@ -407,10 +407,10 @@
 
           <div class="meter-wrap">
             <div class="meter"><i id="riskBar" style="width: 2%"></i></div>
-            <div class="meter-scale">
+            <div class="meter-scale" id="meterScale">
               <span>0% Approve</span>
-              <span>51% OTP Review</span>
-              <span>80% Block</span>
+              <span id="reviewScaleLbl">51% OTP Review</span>
+              <span id="blockScaleLbl">80% Block</span>
             </div>
           </div>
 
@@ -526,10 +526,10 @@
       const p = samples[key];
       if (!p) return;
       document.querySelectorAll('#presets .sc-btn').forEach(b => b.classList.toggle('on', b.dataset.preset === key));
-      document.getElementById('amount').value = Math.min(1500, p.amount);
+      document.getElementById('amount').value = Math.min(5000, p.amount);
       document.getElementById('hour').value = p.hour;
-      document.getElementById('distance_km').value = Math.min(150, p.distance_km);
-      document.getElementById('city_pop').value = Math.min(1500000, p.city_pop);
+      document.getElementById('distance_km').value = Math.min(500, p.distance_km);
+      document.getElementById('city_pop').value = Math.min(5000000, p.city_pop);
       document.getElementById('category').value = p.category;
       document.getElementById('gender').value = p.gender;
       syncLabels();
@@ -631,6 +631,13 @@
         opt.textContent = c.replaceAll('_', ' ');
         return opt;
       }));
+
+      const reviewPct = Math.round(Number(m.selected_threshold || 0.51) * 100);
+      const blockPct = Math.round(Math.max(0.80, Number(m.selected_threshold || 0.51)) * 100);
+      const rLbl = document.getElementById('reviewScaleLbl');
+      const bLbl = document.getElementById('blockScaleLbl');
+      if (rLbl) rLbl.textContent = reviewPct + '% OTP Review';
+      if (bLbl) bLbl.textContent = blockPct + '% Block';
 
       const win = m.results.find(r => r.model === m.selected_model) || m.results[0];
       const cm = win.confusion_matrix;
