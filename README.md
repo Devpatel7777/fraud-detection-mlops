@@ -201,11 +201,11 @@ uvicorn app.main:app --reload
 pytest -v
 ```
 
-### Run with Docker
+### Run with Docker (Local & Hugging Face Spaces)
 
 ```bash
 docker build -t fraud-detection-mlops .
-docker run -p 8000:8000 fraud-detection-mlops
+docker run -p 7860:7860 fraud-detection-mlops
 ```
 
 ### Future Production Extensions
